@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f5f1;
+    --surface: #ffffff;
+    --ink: #22201c;
+    --sub: #6b665e;
+    --line: #e4dfd6;
+    --accent: #8a6a3f;
+    --ph: #ebe6dd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Zen Kaku Gothic New', system-ui, sans-serif;
+    background: var(--bg); color: var(--ink);
+    line-height: 1.8; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding-inline: 20px; }
+
+  /* ヘッダー */
+  .hero { padding-block: 72px 40px; }
+  .eyebrow { font-size: 12px; letter-spacing: .24em; color: var(--accent); }
+  .hero h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 700; letter-spacing: .04em; margin-top: 6px; line-height: 1.4; }
+  .tagline { font-size: clamp(15px, 2.4vw, 18px); font-weight: 500; margin-top: 10px; }
+  .profile { margin-top: 24px; color: var(--sub); font-size: 15px; white-space: pre-line; max-width: 680px; }
+
+  /* カテゴリナビ */
+  .cats { position: sticky; top: 0; z-index: 5; background: rgba(247,245,241,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .cats .wrap { display: flex; gap: 8px; overflow-x: auto; padding-block: 12px; scrollbar-width: none; }
+  .cats button {
+    flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .cats button { transition: background .2s, color .2s, border-color .2s; }
+  .cats button:hover { border-color: var(--ink); }
+  .cats button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  main { min-height: 70vh; }
+
+  /* カテゴリ */
+  .cat { padding: 56px 0 8px; scroll-margin-top: 64px; }
+  .cat-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--ink); padding-bottom: 12px; }
+  .cat-num { font-size: 13px; color: var(--accent); letter-spacing: .1em; }
+  .cat-head h2 { font-size: 22px; letter-spacing: .04em; }
+  .cat-count { margin-left: auto; font-size: 13px; color: var(--sub); }
+  .cat-desc { color: var(--sub); font-size: 14px; margin-top: 12px; white-space: pre-line; }
+
+  /* カード */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 24px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+    cursor: pointer; text-align: left; font: inherit; color: inherit; display: flex; flex-direction: column;
+  }
+
+  /* カードが順番に浮かび上がる演出（backwards なので終了後はホバーの動きが効く） */
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: none; }
+  }
+  .cat-head, .cat-desc { animation: rise .5s ease backwards; }
+
+  /* スクロールして画面に入ったカードから順に浮かび上がる */
+  .card { opacity: 0; transform: translateY(28px);
+          transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1), box-shadow .2s; }
+  .card.in { opacity: 1; transform: none; }
+  .card.done { transition: transform .2s, box-shadow .2s; }
+  .card.in:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(34,32,28,.08); }
+  @media (prefers-reduced-motion: reduce) {
+    .cat-head, .cat-desc { animation: none; }
+    .card, .card.in { opacity: 1; transform: none; transition: none; }
+  }
+  .thumb { aspect-ratio: 4 / 3; background: var(--ph); position: relative; overflow: hidden; }
+  .thumb img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .ph { position: absolute; inset: 0; display: grid; place-items: center; color: var(--sub); font-size: 13px; letter-spacing: .12em; }
+  .thumb .n { position: absolute; right: 10px; bottom: 10px; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; padding: 1px 9px; border-radius: 999px; }
+  .card-body { padding: 16px 18px 20px; }
+  .period { font-size: 12px; color: var(--accent); letter-spacing: .06em; }
+  .card h3 { font-size: 17px; line-height: 1.5; margin-top: 2px; }
+  .summary { font-size: 14px; color: var(--sub); margin-top: 8px; }
+
+  /* トップへ戻るボタン */
+  .to-top {
+    position: fixed; right: 20px; bottom: 20px; z-index: 8;
+    width: 48px; height: 48px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--ink); color: #fff; box-shadow: 0 6px 18px rgba(34,32,28,.18);
+    display: grid; place-items: center;
+    opacity: 0; transform: translateY(12px); pointer-events: none;
+    transition: opacity .3s, transform .3s, background .2s;
+  }
+  .to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+  .to-top:hover { background: var(--accent); }
+  .to-top svg { width: 20px; height: 20px; }
+  @media (max-width: 600px) { .to-top { right: 16px; bottom: 16px; width: 44px; height: 44px; } }
+
+  .loading { padding: 80px 0; text-align: center; color: var(--sub); font-size: 14px; }
+
+  footer { padding-block: 72px 48px; text-align: center; font-size: 13px; color: var(--sub); }
+  footer .contact { color: var(--ink); white-space: pre-line; margin-bottom: 8px; }
+
+  /* 詳細ダイアログ */
+  dialog {
+    border: none; padding: 0; margin: auto; width: min(880px, 100%); max-width: 100%; max-height: 92vh;
+    background: var(--surface); color: var(--ink); border-radius: 8px; overflow-y: auto;
+  }
+  dialog::backdrop { background: rgba(20,18,15,.6); }
+  .dlg-top { position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; padding: 10px; pointer-events: none; }
+  .dlg-close {
+    pointer-events: auto; width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(34,32,28,.75); color: #fff; font-size: 20px; line-height: 40px;
+  }
+  .gwrap { position: relative; margin-top: -60px; --gh: min(58vh, 540px); }
+  .gallery { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 24px; border-radius: 4px; scrollbar-width: none; }
+  .gallery::-webkit-scrollbar { display: none; }
+  .gallery figure { flex: 0 0 100%; scroll-snap-align: center; }
+  .gallery img { width: 100%; height: var(--gh); object-fit: contain; background: var(--ph); border-radius: 4px; display: block; }
+  /* 写真送りの矢印と枚数 */
+  .gnav {
+    position: absolute; top: calc(var(--gh) / 2); transform: translateY(-50%); z-index: 1;
+    width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(255,255,255,.92); color: var(--ink); box-shadow: 0 2px 10px rgba(0,0,0,.15);
+    display: grid; place-items: center; transition: opacity .2s;
+  }
+  .gnav svg { width: 18px; height: 18px; }
+  .gnav.prev { left: 34px; }
+  .gnav.next { right: 34px; }
+  .gnav:disabled { opacity: 0; pointer-events: none; }
+  .gcount {
+    position: absolute; top: calc(var(--gh) - 38px); right: 34px; z-index: 1;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 12px; padding: 2px 10px; border-radius: 999px;
+  }
+  .gallery figcaption { font-size: 13px; color: var(--sub); margin-top: 6px; white-space: pre-line; }
+  .dlg-body { padding: 24px 24px 36px; }
+  .dlg-body.noimg { padding-top: 0; }
+  .dlg-body h3 { font-size: 22px; line-height: 1.5; margin-top: 2px; }
+  .dlg-summary { color: var(--sub); margin-top: 6px; }
+  .meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; font-size: 14px; margin-top: 16px; }
+  .meta dt { color: var(--sub); }
+  .block { margin-top: 24px; }
+  .block h4 { font-size: 12px; letter-spacing: .16em; color: var(--accent); font-weight: 500; }
+  .block p { white-space: pre-line; font-size: 15px; margin-top: 4px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 20px; }
+  .tags span { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; color: var(--sub); }
+  .ext { display: inline-block; margin-top: 24px; font-size: 14px; color: var(--ink); border-bottom: 1px solid var(--ink); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .hero { padding-block: 48px 32px; }
+    .grid { gap: 16px; }
+    dialog { max-height: 100%; height: 100%; border-radius: 0; }
+    .gallery { margin: 0 16px; }
+    .gnav { width: 36px; height: 36px; }
+    .gnav.prev { left: 24px; }
+    .gnav.next, .gcount { right: 24px; }
+    .dlg-body { padding: 20px 18px 32px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero wrap">
+  <p class="eyebrow">PORTFOLIO</p>
+  <h1 id="name"></h1>
+  <p class="tagline" id="tagline"></p>
+  <p class="profile" id="profile"></p>
+</header>
+
+<nav class="cats"><div class="wrap" id="nav"></div></nav>
+
+<main class="wrap" id="main"></main>
+
+<footer class="wrap">
+  <p class="contact" id="contact"></p>
+  <p id="copy"></p>
+</footer>
+
+<button class="to-top" id="toTop" aria-label="ページの先頭へ戻る">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<dialog id="dlg"></dialog>
+
+<script>
+  // ▼ GASのウェブアプリのURL（末尾が /exec）を貼り付ける
+  const GAS_URL = 'https://script.google.com/macros/s/AKfycbxXyXpjaMlZUXBaDysEuSQY9FbKWkIvjN76L6NOVt5KtL_6RZHeK2rwvnsuA31PG0om/exec';
+
+  const main0 = document.getElementById('main');
+  main0.innerHTML = '<p class="loading">読み込み中…</p>';
+  fetch(GAS_URL + '?api')
+    .then(r => r.json())
+    .then(start)
+    .catch(() => { main0.innerHTML = '<p class="loading">読み込みに失敗しました。時間をおいて再読み込みしてください。</p>'; });
+
+  function start(DATA) {
+  const S = DATA.settings || {};
+  if (S.siteTitle) document.title = S.siteTitle;
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ヘッダー・フッター
+  document.getElementById('name').textContent = S.name || '';
+  document.getElementById('tagline').textContent = S.tagline || '';
+  document.getElementById('profile').textContent = S.profile || '';
+  document.getElementById('contact').textContent = S.contact || '';
+  document.getElementById('copy').textContent = '© ' + new Date().getFullYear() + ' ' + (S.name || '');
+
+  // カテゴリをタブのように切り替えて表示（実績のないカテゴリは出さない）
+  const cats = DATA.categories.filter(c => DATA.works.some(w => w.category === c.key));
+  const nav = document.getElementById('nav');
+  const main = document.getElementById('main');
+  const navBar = document.querySelector('.cats');
+
+  cats.forEach(c => {
+    const btn = document.createElement('button');
+    btn.textContent = c.label;
+    btn.dataset.key = c.key;
+    btn.onclick = () => show(c.key, true);
+    nav.appendChild(btn);
+  });
+
+  function show(key, byUser) {
+    // 下の方で切り替えたら、先にカテゴリの先頭まで戻す
+    if (byUser) {
+      const top = navBar.offsetTop;
+      if (window.scrollY > top) window.scrollTo(0, top);
+    }
+    const i = cats.findIndex(c => c.key === key);
+    const c = cats[i];
+    const works = DATA.works.filter(w => w.category === key);
+
+    // ナビの選択状態
+    [...nav.children].forEach(b => {
+      const on = b.dataset.key === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+      if (on) nav.scrollTo({ left: b.offsetLeft - 20, behavior: 'smooth' });
+    });
+
+    main.innerHTML =
+      '<section class="cat">' +
+        '<div class="cat-head">' +
+          '<span class="cat-num">' + String(i + 1).padStart(2, '0') + '</span>' +
+          '<h2>' + esc(c.label) + '</h2>' +
+          '<span class="cat-count">' + works.length + ' 件</span>' +
+        '</div>' +
+        (c.description ? '<p class="cat-desc">' + esc(c.description) + '</p>' : '') +
+        '<div class="grid">' + works.map(card).join('') + '</div>' +
+      '</section>';
+
+    main.querySelectorAll('.card').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+  }
+
+  // 画面に入ったカードに .in を付ける（同時に入ったものは少しずつ時間差）
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+    let n = 0;
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      io.unobserve(el);
+      el.style.transitionDelay = (n++ * 90 + 120) + 'ms';
+      el.classList.add('in');
+      el.addEventListener('transitionend', () => {
+        el.style.transitionDelay = '';
+        el.classList.add('done');
+      }, { once: true });
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 }) : null;
+
+
+  function card(w) {
+    const thumb = w.cover
+      ? '<img referrerpolicy="no-referrer" src="' + esc(w.cover) + '" alt="" loading="lazy" onerror="this.remove()">'
+      : '';
+    return '<button class="card" data-id="' + esc(w.id) + '">' +
+      '<div class="thumb"><span class="ph">NO IMAGE</span>' + thumb +
+        (w.images.length > 1 ? '<span class="n">' + w.images.length + '</span>' : '') +
+      '</div>' +
+      '<div class="card-body">' +
+        (w.period ? '<p class="period">' + esc(w.period) + '</p>' : '') +
+        '<h3>' + esc(w.title) + '</h3>' +
+        (w.summary ? '<p class="summary">' + esc(w.summary) + '</p>' : '') +
+      '</div></button>';
+  }
+
+  if (cats.length) show(cats[0].key, false);
+
+  // 詳細ダイアログ
+  const dlg = document.getElementById('dlg');
+  main.addEventListener('click', e => {
+    const el = e.target.closest('.card');
+    if (el) openWork(el.dataset.id);
+  });
+
+  function openWork(id) {
+    const w = DATA.works.find(x => x.id === id);
+    if (!w) return;
+    const imgs = w.images;
+    const meta = [['時期', w.period], ['担当', w.role]].filter(m => m[1]);
+
+    dlg.innerHTML =
+      '<div class="dlg-top"><button class="dlg-close" aria-label="閉じる">×</button></div>' +
+      (imgs.length
+        ? '<div class="gwrap"><div class="gallery">' +
+            imgs.map(im =>
+              '<figure><img referrerpolicy="no-referrer" src="' + esc(im.url) + '" alt="" loading="lazy">' +
+              (im.caption ? '<figcaption>' + esc(im.caption) + '</figcaption>' : '') +
+              '</figure>').join('') +
+          '</div>' +
+          (imgs.length > 1
+            ? '<button class="gnav prev" aria-label="前の写真"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
+              '<button class="gnav next" aria-label="次の写真"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>' +
+              '<span class="gcount"></span>'
+            : '') +
+          '</div>'
+        : '') +
+      '<div class="dlg-body' + (imgs.length ? '' : ' noimg') + '">' +
+        '<h3>' + esc(w.title) + '</h3>' +
+        (w.summary ? '<p class="dlg-summary">' + esc(w.summary) + '</p>' : '') +
+        (meta.length ? '<dl class="meta">' + meta.map(m => '<dt>' + m[0] + '</dt><dd>' + esc(m[1]) + '</dd>').join('') + '</dl>' : '') +
+        (w.detail ? '<div class="block"><h4>DETAIL</h4><p>' + esc(w.detail) + '</p></div>' : '') +
+        (w.result ? '<div class="block"><h4>RESULT</h4><p>' + esc(w.result) + '</p></div>' : '') +
+        (w.tags.length ? '<div class="tags">' + w.tags.map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' : '') +
+        (w.link ? '<a class="ext" href="' + esc(w.link) + '" target="_blank" rel="noopener">関連リンクを見る ↗</a>' : '') +
+      '</div>';
+
+    dlg.querySelector('.dlg-close').onclick = () => dlg.close();
+    setupGallery();
+    document.body.style.overflow = 'hidden';
+    dlg.showModal();
+    dlg.scrollTop = 0;
+  }
+
+  // トップへ戻るボタン：少しスクロールしたら表示
+  const toTop = document.getElementById('toTop');
+  const onScroll = () => toTop.classList.toggle('show', window.scrollY > 400);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  toTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // 写真送り：矢印・枚数表示・キーボードの ← →
+  let galleryGo = null;
+  function setupGallery() {
+    galleryGo = null;
+    const g = dlg.querySelector('.gallery');
+    const prev = dlg.querySelector('.gnav.prev');
+    if (!g || !prev) return;
+    const next = dlg.querySelector('.gnav.next');
+    const count = dlg.querySelector('.gcount');
+    const figs = [...g.children];
+    const step = () => figs[0].offsetWidth + 12;
+    const index = () => Math.round(g.scrollLeft / step());
+    const update = () => {
+      const i = index();
+      prev.disabled = i <= 0;
+      next.disabled = i >= figs.length - 1;
+      count.textContent = (i + 1) + ' / ' + figs.length;
+    };
+    galleryGo = d => {
+      const i = Math.max(0, Math.min(figs.length - 1, index() + d));
+      g.scrollTo({ left: i * step(), behavior: 'smooth' });
+    };
+    prev.onclick = () => galleryGo(-1);
+    next.onclick = () => galleryGo(1);
+    g.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+    update();
+  }
+  document.addEventListener('keydown', e => {
+    if (!dlg.open || !galleryGo) return;
+    if (e.key === 'ArrowLeft') galleryGo(-1);
+    if (e.key === 'ArrowRight') galleryGo(1);
+  });
+
+  dlg.addEventListener('close', () => { document.body.style.overflow = ''; });
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  }
+</script>
+</body>
+</html>
