@@ -3,7 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Portfolio</title>
+<title>平野 剛士 | Portfolio</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="カフェ店長｜運営管理 / VMD / 商品開発 / 業務ツール開発">
+<!-- LINEやSNSでURLを送ったときのプレビュー表示 -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nin9nin9nin.github.io/">
+<meta property="og:title" content="平野 剛士 | Portfolio">
+<meta property="og:description" content="カフェ店長｜運営管理 / VMD / 商品開発 / 業務ツール開発">
+<meta property="og:image" content="https://nin9nin9nin.github.io/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
@@ -192,7 +204,20 @@
 
   const main0 = document.getElementById('main');
   main0.innerHTML = '<p class="loading">読み込み中…</p>';
-  fetch(GAS_URL + '?api')
+  // ?cat=〇〇 で最初に開くカテゴリを指定 ／ ?nolog で、この端末からの閲覧を記録しない
+  const params = new URLSearchParams(location.search);
+  let noLog = false;
+  try {
+    if (params.has('nolog')) localStorage.setItem('pf-nolog', '1');
+    noLog = localStorage.getItem('pf-nolog') === '1';
+  } catch (err) { noLog = params.has('nolog'); }
+  const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? 'スマホ' : 'PC';
+  const query = '?api' + (noLog ? '&nolog' : '') +
+    '&cat=' + encodeURIComponent(params.get('cat') || '') +
+    '&d=' + encodeURIComponent(device) +
+    '&ref=' + encodeURIComponent(document.referrer || '');
+
+  fetch(GAS_URL + query)
     .then(r => r.json())
     .then(start)
     .catch(() => { main0.innerHTML = '<p class="loading">読み込みに失敗しました。時間をおいて再読み込みしてください。</p>'; });
@@ -288,7 +313,10 @@
       '</div></button>';
   }
 
-  if (cats.length) show(cats[0].key, false);
+  if (cats.length) {
+    const want = cats.find(c => c.key === params.get('cat'));
+    show((want || cats[0]).key, false);
+  }
 
   // 詳細ダイアログ
   const dlg = document.getElementById('dlg');
